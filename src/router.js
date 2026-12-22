@@ -99,8 +99,8 @@ class Router {
     /**
      * @returns {void}
      */
-    prepare() {
-        this.use(this.hooks.triggerRerender);
+    prepare(root) {
+      this.trigger = () => root.rerender();
     }
 
     /**

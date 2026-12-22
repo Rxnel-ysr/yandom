@@ -331,6 +331,15 @@ class VDOM extends VDOMBASE {
         return newNode;
     }
 
+    renderVNode(vnode, parentIsSvg = false) {
+      if (VDOM.isVNodeComponent(vnode)) {
+        this.handleComponentApplyState(vnode);
+        vnode.vdom = vnode.render();
+        return this.renderVNode(vnode.vdom, parentIsSvg);
+      }
+      return super.renderVNode(vnode, parentIsSvg);
+    }
+
     /**
      * DSL-VDOM factory proxy: dynamic HTML tag functions (`html.div(...)`),
      * mount helpers, shadow DOM mounting, fragment creation and the VDOM
