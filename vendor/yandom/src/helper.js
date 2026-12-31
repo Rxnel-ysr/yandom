@@ -14,6 +14,15 @@ function ltrim(string, character) {
 
   return string.slice(cutted);
 }
+/**
+ * 
+ * @param {boolean} condition 
+ * @param {() => void} whatTodo 
+ */
+function inlineIf(condition, whatTodo) {
+  if (condition) whatTodo();
+  return condition;
+}
 
 /**
  *
@@ -73,4 +82,5 @@ export {
   currentUri,
   value,
   valueComputed,
+  inlineIf
 };

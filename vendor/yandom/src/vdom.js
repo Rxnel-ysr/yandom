@@ -365,7 +365,8 @@ class VDOM extends VDOMBASE {
                 return target._shadow;
             },
 
-            element: (tag, props = {}, ...children) =>
+            element: (tag, props
+              = {}, ...children) =>
                 self.createVNode(tag, props, children),
 
             html: self.html,
@@ -374,9 +375,9 @@ class VDOM extends VDOMBASE {
                 self.renderTag(tag, props, ...children),
 
             $: (...children) => ({
-                tag: "#fragment",
-                props: {},
-                children: self
+              tag: "#fragment",
+              props: {},
+              children: self
                     .flattenChildren(children)
                     .map((n) => self.wrapPrimitive(n)),
                 isComp: false,
