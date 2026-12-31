@@ -5,6 +5,8 @@
 
 Yet Another VDOM - A lightweight, hook-based virtual DOM library with a fluent proxy-based DSL — write UIs in plain JS, no JSX, no compiler.
 
+**[Read the full documentation](https://rxnel-ysr.github.io/yandom/)**. The docs site is built with yandom itself.
+
 ## Installation
 
 ```sh
