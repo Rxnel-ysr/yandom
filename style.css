@@ -22,3 +22,9 @@ footer{color:var(--mute);margin-top:32px}
 @media(max-width:760px){nav p{display:none}#search{width:100%}}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:40px}
 @media(max-width:760px){.layout{display:block}.links{display:flex;flex-wrap:wrap;gap:0 16px;width:100%}}
+.tk-comment{color:#8b8b95;font-style:italic}
+.tk-string{color:#86efac}
+.tk-tag{color:#f0abfc}
+.tk-keyword{color:#c4b5fd}
+.tk-number{color:#fdba74}
+.tk-call{color:#93c5fd}

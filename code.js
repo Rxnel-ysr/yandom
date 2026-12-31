@@ -1,4 +1,5 @@
 import { html } from 'yandom';
+import { highlight } from './highlight.js';
 
 async function copy(button, text) {
   try {
@@ -12,6 +13,6 @@ async function copy(button, text) {
 
 export const Code = (text) =>
   html.div({ class: 'c' },
-    html.pre({}, text),
+    html.pre({}, ...highlight(text)),
     html.button({ onClick: (e) => copy(e.currentTarget, text) }, 'Copy')
   );
