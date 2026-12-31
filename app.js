@@ -23,7 +23,7 @@ const App = () => {
     document.title = `${page.title} | yandom`;
   }, [page]);
 
-  const q = query.trim().toLowerCase();
+  const q = query?.trim()?.toLowerCase() || "";
   const found = pages.filter((p) => p.text.includes(q));
   const i = pages.indexOf(page);
   const prev = pages[i - 1];
