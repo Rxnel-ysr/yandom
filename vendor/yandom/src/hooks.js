@@ -343,7 +343,7 @@ class Hooks {
 
         const set = (val) => {
             if (handleInputEvent && val instanceof InputEvent) {
-                val = val.target.value;
+                val = val?.target?.value;
             }
             hookNode.value = typeof val == "function" ? val(hookNode?.value) : val;
 

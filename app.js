@@ -8,7 +8,7 @@ const link = (href, label, props = {}) => html.a({ href, ...props }, label);
 
 const App = () => {
   const [page, setPage] = useState(current());
-  const [query, setQuery] = useState('', true);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     const onHash = () => {
@@ -34,7 +34,7 @@ const App = () => {
       html.a({ class: 'logo', href: '#top' }, html.span({}, 'y'), 'yandom'),
       html.input({
         id: 'search', type: 'search', placeholder: 'Search docs',
-        'aria-label': 'Search docs', value: query, onInput: setQuery,
+        'aria-label': 'Search docs', value: query, onInput: (e) => setQuery(e?.target?.value || ""),
       }),
       html.div({ class: 'links' },
         ...found.flatMap((p) => [
