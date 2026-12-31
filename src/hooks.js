@@ -389,13 +389,13 @@ class Hooks {
     useEffect(effect, deps = null) {
         const root = this.requireRoot("useEffect");
         let hookNode = this.requireHookNode("useEffect");
-
-        const hasNoDeps = !deps;
-
         const oldHook = hookNode?.value;
-        const hasChangedDeps =
+        const depType = deps == null;
+
+        const hasNoDeps = depType ? true : !deps;
+        const hasChangedDeps = depType ? true : 
             typeof oldHook !== "undefined"
-                ? oldHook?.recompute ||
+                ? oldHook?.recompute || deps.length !== oldHook.deps?.length ||
                 !deps.every((dep, j) => Object.is(dep, oldHook.deps[j]))
                 : true;
 
@@ -405,7 +405,6 @@ class Hooks {
                     oldHook.cleanup?.();
                 });
             }
-
             queueMicrotask(() => {
                 const cleanup = effect();
                 hookNode.value = { deps, cleanup, recompute: false };
@@ -420,18 +419,19 @@ class Hooks {
     /**
      * @template T
      * @param {() => T} compute
-     * @param {readonly any[]} deps
+     * @param {any[]|null} deps
      * @returns {T}
      */
-    useMemo(compute, deps) {
+    useMemo(compute, deps = null) {
         const root = this.requireRoot("useMemo");
         let hookNode = this.requireHookNode("useMemo");
 
         const prev = hookNode?.value;
+        const depType = deps == null;
 
-        const hasNoDeps = !deps;
-        const hasChanged = prev
-            ? !deps.every((d, j) => Object.is(d, prev.deps[j]))
+        const hasNoDeps = depType ? true : !deps;
+        const hasChanged = depType ? true : prev
+            ? deps.length !== prev.deps?.length || !deps.every((d, j) => Object.is(d, prev.deps[j]))
             : true;
 
         if (hasNoDeps || hasChanged) {

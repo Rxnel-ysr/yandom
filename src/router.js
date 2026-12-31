@@ -34,6 +34,25 @@ function lazyLoad(importFn) {
     };
 }
 
+/**
+ * Fresh copy of a vnode tree. patch/cleanupVNode mutate and empty the tree they
+ * are given, so a stored static tree must never be handed to them directly.
+ */
+function cloneVNode(node) {
+    if (!node || typeof node !== "object") return node;
+    if (node.isComp) return { ...node };
+    if (node.tag === "#text") {
+        return { ...node, children: [...node.children], props: {}, el: document.createTextNode(node.text) };
+    }
+    return {
+        ...node,
+        el: undefined,
+        _end: undefined,
+        props: node.props && { ...node.props },
+        children: node.children?.map(cloneVNode),
+    };
+}
+
 class RadixNode {
     /** @type {Map<string, RadixNode>} */
     children = new Map();
@@ -101,6 +120,7 @@ class Router {
      */
     prepare(root) {
       this.trigger = () => root.rerender();
+      window.addEventListener('popstate', () => root.rerender());
     }
 
     /**
@@ -575,7 +595,7 @@ class Router {
             this.cache.memorize(
                 path,
                 { rendered: result, params, route: matchedRoute },
-                matchedRoute.cacheExp,
+                matchedRoute.static ? 0 : matchedRoute.cacheExp,
             );
             return result;
         }
@@ -601,40 +621,54 @@ class Router {
             }
         }
 
-        let component = route.component;
-        let setting = route.setting;
-
-        if (route.static && route?.rendered) {
-            return route.rendered;
-        }
-
-        if (setting?.cached) {
-            setting = { ...setting };
-            if (setting?.name) setting.name += path;
-            else
-                throw new Error("`name` setting must be provided if cached enabled.");
-        }
+        const component = route.component;
 
         try {
-            if (isLazyComponent(component)) {
-                if (component.importedFn) {
-                    return this.hooks.comp(component.importedFn, args, setting);
-                }
-                this._scheduleFetchComponent(this.cachePath, route, args);
-                if (this.placeholder) {
-                    return this.hooks.comp(
-                        this.placeholder,
-                        {},
-                        { name: "routerPlaceholder", remember: true, invalidAfter: 0 },
-                    );
-                }
-                return null;
-            } else {
-                return this.hooks.comp(component, args, setting);
+            if (!isLazyComponent(component)) {
+                return this._component(route, component, args, path);
             }
+            if (component.importedFn) {
+                return this._component(route, component.importedFn, args, path);
+            }
+            this._scheduleFetchComponent(path, route);
+            if (this.placeholder) {
+                return this.hooks.comp(
+                    this.placeholder,
+                    {},
+                    { name: "routerPlaceholder", remember: true, invalidAfter: 0 },
+                );
+            }
+            return null;
         } catch (e) {
             return this.vdom.html.p(`Render error: ${e}`);
         }
+    }
+
+    /**
+     * Builds the component for a route. A static one calls `fn` only once
+     * per path and replays the result, so it must not use hooks.
+     * @private
+     */
+    _component(route, fn, args, path) {
+        let setting = route.setting;
+
+        if (setting?.cached) {
+            if (!setting.name)
+                throw new Error("`name` setting must be provided if cached enabled.");
+            setting = { ...setting, name: setting.name + path };
+        }
+
+        if (!route.static) return this.hooks.comp(fn, args, setting);
+
+        const view = this.hooks.comp(fn, args, {
+            ...setting,
+            name: `static:${path}`,
+            hook: 0,
+            remember: false,
+        });
+        let tree;
+        view.render = () => cloneVNode((tree ??= fn(args)));
+        return view;
     }
 
     /**
@@ -643,29 +677,18 @@ class Router {
      * @param {object} args
      * @returns {void}
      */
-    _scheduleFetchComponent(path, route, args) {
-        let lazyComponent = route.component;
-        if (isLazyComponent(lazyComponent)) {
-            this.vdom.pushJob(async () => {
-                let realComponent = await lazyComponent.importFn();
-                let rendered = this.hooks.comp(realComponent.default, args, route.setting);
+    _scheduleFetchComponent(path, route) {
+        const lazyComponent = route.component;
+        this.vdom.pushJob(async () => {
+            const { default: fn } = await lazyComponent.importFn();
+            lazyComponent.importedFn = fn;
+            this.cache.forget(path);
 
-                lazyComponent.importedFn = realComponent.default;
-                this.cache.forget(path);
-                this.cache.memorize(
-                    path,
-                    { rendered, params: args, route },
-                    route.cacheExp,
-                );
-
-                if (location.pathname === path) {
-                    // @ts-ignore
-                    this.trigger();
-                }
-            });
-        } else {
-            console.error(lazyComponent, "is VNodeFunction, not lazy component.");
-        }
+            if (location.pathname === path) {
+                // @ts-ignore
+                this.trigger();
+            }
+        });
     }
 
     /**
@@ -676,7 +699,5 @@ class Router {
         this.trigger = trigger;
     }
 }
-
-// Create router instance
 
 export { Router, lazyLoad };

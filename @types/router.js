@@ -40,7 +40,7 @@
 /**
  * @typedef {Object} RouterOptions
  * @property {string} [prefix]
- * @property {VNode | VNodeComponent | null} [defaultRoute]
+ * @property {VNodeComponent | null} [defaultRoute]
  * @property {VNodeFunction | null} [placeholder]
  * @property {string} [titleId]
  * @property {number} [cacheExp]

@@ -4,51 +4,25 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/rxnel-ysr/yandom/blob/main/LICENSE)
 
 Yet Another VDOM - A lightweight, hook-based virtual DOM library with a fluent proxy-based DSL — write UIs in plain JS, no JSX, no compiler.
-  
-## Table of Contents
-
-- [yandom](#yandom)
-  - [Table of Contents](#table-of-contents)
-  - [Installation](#installation)
-  - [Quick Start](#quick-start)
-  - [Core Concepts](#core-concepts)
-  - [The `html` DSL](#the-html-dsl)
-    - [Props](#props)
-    - [Built-in DSL helpers](#built-in-dsl-helpers)
-    - [Fragments](#fragments)
-  - [Hooks](#hooks)
-    - [`useState(initial, handleInputEvent?)`](#usestateinitial-handleinputevent)
-    - [`useEffect(effect, deps?)`](#useeffecteffect-deps)
-    - [`useMemo(compute, deps)`](#usememocompute-deps)
-    - [`useRef(initial)`](#userefinitial)
-    - [`bulkSetState(callback)`](#bulksetstatecallback)
-  - [Components \& `comp()`](#components--comp)
-  - [Fragments, Keys \& Refs](#fragments-keys--refs)
-    - [Keyed lists](#keyed-lists)
-    - [Refs](#refs)
-  - [Memory System](#memory-system)
-  - [Router](#router)
-    - [Features](#features)
-  - [Custom VDOM Extensions](#custom-vdom-extensions)
-  - [Job Queue](#job-queue)
-  - [Error Handling](#error-handling)
-  - [License](#license)
-
----
 
 ## Installation
 
-Just add this imports into your html
+```sh
+npm install yandom
+```
+
+Or use it from a CDN with an import map:
 
 ```html
 <script type="importmap">
   {
-      "imports": {
-          "yandom": "https://cdn.jsdelivr.net/gh/rxnel-ysr/yandom@minified/index.js"
-      }
+    "imports": {
+      "yandom": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/vdom.js",
+      "yandom/hook": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/hook.js",
+      "yandom/router": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/router.js"
+    }
   }
 </script>
-
 ```
 
 ---
@@ -56,7 +30,8 @@ Just add this imports into your html
 ## Quick Start
 
 ```js
-import { html, createRoot, useState } from 'yandom';
+import { html, createRoot } from 'yandom';
+import { useState } from 'yandom/hook';
 
 const App = () => {
   const [count, setCount] = useState(0);
@@ -101,9 +76,10 @@ html.div({ class: "container" },
 - `class` — string or array (falsy values filtered out)
 - `style` — string (`cssText`) or object (applied via `Object.assign`)
 - `onX` handlers — any prop starting with `on` + function becomes an event listener (`onClick` → `click`)
-- `ref` — function or `{ current }` object, updated automatically on mount/unmount
+- `ref` — function or `{ current }` object, set on mount
+- boolean attributes — `{ disabled: false }` still disables, so leave the prop out instead
 - `key` — required for keyed list reconciliation (see below)
-- `shadow` — `true` (open) or `"closed"` to attach a shadow root to the element
+- `shadow` — `true` (open) or `"closed"` to attach a shadow root to the element (children stay in the light DOM)
 - `useCleanup` — function called with the element when the node is removed
 
 ### Built-in DSL helpers
@@ -116,7 +92,6 @@ html.div({ class: "container" },
 | `html.$(...children)` | Create a fragment (`#fragment`) — renders children without a wrapper element |
 | `html.element(tag, props, ...children)` | Explicit VNode creation, bypassing the proxy |
 | `html._` | Alias for direct DOM-producing render (`renderVNode(createVNode(...))`) |
-| `html.vdom` | Access to the underlying `RenderVDOM` object (`render`/`update`) |
 
 ### Fragments
 
@@ -168,7 +143,7 @@ useEffect(() => {
 const sorted = useMemo(() => items.slice().sort(), [items]);
 ```
 
-Recomputes only when `deps` change (`Object.is` comparison per-element).
+Recomputes only when `deps` change (`Object.is` comparison per-element). Without `deps`, it recomputes on every render.
 
 ### `useRef(initial)`
 
@@ -199,7 +174,8 @@ bulkSetState(() => {
 Wrap any render function to give it its own hook chain and lifecycle behavior:
 
 ```js
-import { comp, html, useState } from 'yandom';
+import { html } from 'yandom';
+import { comp, useState } from 'yandom/hook';
 
 const Counter = ({ start }) => {
   const [count, setCount] = useState(start);
@@ -208,16 +184,17 @@ const Counter = ({ start }) => {
 
 // Usage inside another component's render:
 comp(Counter, { start: 10 }, {
-  name: "myCounter",     // optional identity string (auto-derived if omitted, but still better to be named)
+  name: "myCounter",     // unique identity string (always set this)
   hook: 1,               // optional explicit hook count (auto-detected from source otherwise)
   remember: true,        // persist hook state across unmount/remount via Memory
-  recompute: false,      // force zero-dep useEffect to re-run when remounted with remembered state
+  recompute: false,      // re-run effects when remounted with remembered state
   invalidAfter: 60000,   // ms before remembered state expires (0 = never)
 });
 ```
 
 **Notes:**
 
+- Always pass a unique `name`. Without options, state updates don't show; without a name, components share one identity.
 - Hook count is auto-detected by scanning the function source for `useState(`, `useEffect(`, `useRef(`, `useMemo(` calls — if you call hooks conditionally or in a loop (which you shouldn't), set `hook` explicitly.
 - `remember: true` stores hook state in the global `Memory` instance keyed by the component's `stringified` identity, so swapping a component out and back in (e.g. via conditional rendering or routing) can restore its previous state.
 
@@ -245,7 +222,7 @@ html.div({ ref: boxRef }, "content");
 // boxRef.current is the DOM element after render
 ```
 
-Refs are automatically cleared (`null`) when their element is removed from the DOM.
+Refs are not reset to `null` when their element is removed from the DOM.
 
 ---
 
@@ -291,19 +268,21 @@ Validation runs asynchronously and is automatically scheduled whenever entries a
 ## Router
 
 ```js
-import { createRouter, lazyLoad, html, comp } from 'yandom';
+import { html, createRoot } from 'yandom';
+import { createRouter, lazyLoad } from 'yandom/router';
 
 const router = createRouter({
   routes: [
-    { uri: "/", component: Home, title: "Home" },
+    { uri: "/", component: Home, title: "Home", cache: { name: "home" } },
     { uri: "/about", component: About, title: "About", static: true },
-    { uri: "/users/:id", component: UserProfile },
-    { uri: "/lazy", component: lazyLoad(() => import('./LazyPage.js')) },
+    { uri: "/users/:id", component: UserProfile, cache: { name: "user" } },
+    { uri: "/lazy", component: lazyLoad(() => import('./LazyPage.js')), cache: { name: "lazy" } },
     {
       uri: "/dashboard",
       component: Dashboard,
+      cache: { name: "dashboard" },
       children: [
-        { uri: "settings", component: Settings } // -> /dashboard/settings
+        { uri: "settings", component: Settings, cache: { name: "settings" } } // -> /dashboard/settings
       ]
     }
   ],
@@ -315,7 +294,7 @@ const router = createRouter({
   titleId: "page-title",  // element id to update document title into
 });
 
-const App = () => router.routerView();
+const App = () => html.div({}, router.routerView());
 createRoot('#app').use(router).render(App);
 ```
 
@@ -324,9 +303,11 @@ createRoot('#app').use(router).render(App);
 - **Radix-tree path matching** — efficient prefix-based route resolution
 - **Dynamic params** — `:id` segments populate `router.getParams()`
 - **Route caching** — rendered output cached per-path via `Memory`, with per-route `cacheExp`
-- **`static: true`** — render once and reuse the result forever (skips re-render/caching logic)
+- **`static: true`** — the component is called once per path and its output reused; static components must not use hooks
 - **Lazy-loaded routes** — `lazyLoad(() => import('./Page.js'))`; shows `placeholder` while loading, then re-renders
-- **Nested routes** — `children` array, paths concatenated with parent's `uri`
+- **Nested routes** — `children` array (one level), paths concatenated with parent's `uri`
+- **Unique names** — give each non-static route a `cache: { name }`, or routes can share state
+- **Back / Forward** — handled once the router is attached with `.use(router)` (`beforeEach` does not run for these)
 - **`beforeEach((to, from, next) => {...})`** — navigation middleware (set via `router.beforeEach(...)`)
 - **`routerLink`** custom element — registered automatically:
 

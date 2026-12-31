@@ -674,8 +674,8 @@ renderVNode(vnode, parentIsSvg = false) {
             return this.createVNode(tag, {}, props, children);
         } else if (children.length == 0 && props?.tag) {
             return this.createVNode(tag, {}, props);
-        } else if (VDOMBASE.isVNode(props)) {
-            return this.createVNode(tag, {}, {}, props, children);
+        } else if (VDOMBASE.isVNode(props) || VDOMBASE.isVNodeComponent(props)) {
+            return this.createVNode(tag, {}, props, children);
         } else {
             return this.createVNode(tag, props, children);
         }

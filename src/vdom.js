@@ -375,6 +375,7 @@ class VDOM extends VDOMBASE {
 
             $: (...children) => ({
                 tag: "#fragment",
+                props: {},
                 children: self
                     .flattenChildren(children)
                     .map((n) => self.wrapPrimitive(n)),

@@ -72,6 +72,7 @@ export { Root } from  '../src/hooks.js'
 export {
     // classes + singletons
     VDOM,
+    Memory,
     Hooks,
     vdom,
     hooks,

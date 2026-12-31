@@ -1,5 +1,6 @@
 export {
     VDOM,
+    Memory,
     vdom,
 
     html,
