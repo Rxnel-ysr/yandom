@@ -24,9 +24,9 @@ Or use it from a CDN with an import map:
 <script type="importmap">
   {
     "imports": {
-      "yandom": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/vdom.js",
-      "yandom/hook": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/hook.js",
-      "yandom/router": "https://cdn.jsdelivr.net/npm/yandom@0.0.12/entry/router.js"
+      "yandom": "https://cdn.jsdelivr.net/npm/yandom@latest/entry/vdom.js",
+      "yandom/hook": "https://cdn.jsdelivr.net/npm/yandom@latest/entry/hook.js",
+      "yandom/router": "https://cdn.jsdelivr.net/npm/yandom@latest/entry/router.js"
     }
   }
 </script>
