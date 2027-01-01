@@ -1,6 +1,6 @@
 /// <reference path="../@types/vdom.js" />
 "use strict";
-import { inlineIf, value, valueComputed } from "./helper.js";
+import { value, valueComputed } from "./helper.js";
 import VDOM from "./vdom.js";
 
 function onReady(cb, delay = 1000) {
