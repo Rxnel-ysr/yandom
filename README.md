@@ -1,10 +1,16 @@
-# yandom
-[![](https://data.jsdelivr.com/v1/package/gh/rxnel-ysr/yandom/badge)](https://www.jsdelivr.com/package/gh/rxnel-ysr/yandom)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/rxnel-ysr/yandom/blob/main/LICENSE)
-
+<div align="center">
+<img  src="https://github.com/Rxnel-ysr/yandom/raw/main/public/logo.svg" width="153">
+<h1>Yandom</h1>
+<h5>
 Yet Another VDOM - A lightweight, hook-based virtual DOM library with a fluent proxy-based DSL — write UIs in plain JS, no JSX, no compiler.
+</h5> 
 
-**[Read the full documentation](https://rxnel-ysr.github.io/yandom/)**. The docs site is built with yandom itself.
+  [![](https://data.jsdelivr.com/v1/package/gh/rxnel-ysr/yandom/badge)](https://www.jsdelivr.com/package/gh/rxnel-ysr/yandom)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-purple.svg)](https://github.com/rxnel-ysr/yandom/blob/main/LICENSE)
+
+</div>
+
+Go here to **[Read the full documentation](https://rxnel-ysr.github.io/yandom/)**.
 
 ## Installation
 
