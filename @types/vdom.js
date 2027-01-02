@@ -41,7 +41,8 @@
 /**
  * @typedef {Object} VNodeComponentSetting
  * @property {string} [name]
- * @property {number} [hook]
+ * @property {string|number} [hook]
+ * @property {Function[]} [uses]
  * @property {boolean} [recompute]
  * @property {number} [invalidAfter]
  * @property {boolean} [remember]

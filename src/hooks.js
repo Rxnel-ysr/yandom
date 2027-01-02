@@ -142,6 +142,8 @@ class Hooks {
         this.handler = null;
         this.disableRerender = false;
         this.renderDebounce = null;
+        /** number of built-in hooks in its source */
+        this.hookCounts = new WeakMap();
     }
 
     /**
@@ -271,46 +273,66 @@ class Hooks {
     /**
      * Component factory with hook tracking and optional memoization.
      *
+     * Hook slots are counted from the source of `compFn` and of each custom
+     * hook in `uses`, then cached per function. Counting is static: a hook
+     * written once but run in a loop counts once.
+     *
      * @param {Function} compFn
-     * @param {object} args
-     * @param {object|null} [options]
+     * @param {object} args - passed to `compFn`
+     * @param {VNodeComponentSetting} [options]
+     * `hook`: number = total slots (manual, ignores `uses`), numeric string = extra slots added to the auto count, empty = auto count.
+     * `uses`: custom hooks called directly by `compFn`, listed once per call. A custom hook declares its own nested hooks with `fn.uses`, or overrides its count with `fn.slots`.
      * @returns {VNodeComponent}
      */
-    comp(
-        compFn,
-        args = {},
-        options = {
-            name: null,
-            hook: null,
-            remember: false,
-            recompute: false,
-            invalidAfter: undefined,
-        },
-    ) {
-        let name,
-            counter = 0,
-            result = {
-                render: () => compFn(args),
-                isComp: true,
-                remember: value(options?.remember, false),
-                recompute: value(options?.recompute, false),
-                invalidAfter: value(options?.invalidAfter, 0),
-                stringified: null,
-                compHooks: null,
-            };
+    comp(compFn, args = {}, options = {}) {
+        let counter = options?.hook;
+        
+        if (typeof counter !== "number") {
+            counter = this.countSlots(compFn) + Number(counter ?? 0);
+            for (const hook of options?.uses ?? []) {
+                counter += this.countSlots(hook);
+            }
+        }
 
-        counter = valueComputed(options?.hook, () =>
-            this.countHooks(compFn.toString()),
-        );
-        name = valueComputed(
-            options?.name,
-            () => this.comp.toString() + JSON.stringify(options),
-        );
+        return {
+            render: () => compFn(args),
+            isComp: true,
+            remember: value(options?.remember, false),
+            recompute: value(options?.recompute, false),
+            invalidAfter: value(options?.invalidAfter, 0),
+            stringified: valueComputed(
+                options?.name,
+                () => (this.compSource ??= this.comp.toString()) + JSON.stringify(options),
+            ),
+            compHooks: counter,
+        };
+    }
 
-        result.stringified = name;
-        result.compHooks = counter;
-
-        return result;
+    /** 
+     *  @param {Function} fn
+     */
+    builtinHooks(fn) {
+        let count = this.hookCounts.get(fn);
+        if (count === undefined) {
+            this.hookCounts.set(fn, (count = this.countHooks(fn.toString())));
+        }
+        return count;
+    }
+  
+    /**
+     * @param {Function} fn - component or custom hook 
+     */
+    countSlots(fn) {
+        let count = this.hookCounts.get(fn);
+        if (count === undefined) {
+            count = fn.slots ?? // manual override
+                (fn.uses ?? []).reduce(
+                    (sum, hook) => sum + this.countSlots(hook),
+                    this.countHooks(fn.toString()),
+                );
+            this.hookCounts.set(fn, count);
+        }
+        return count;
     }
 
     /**
@@ -342,10 +364,10 @@ class Hooks {
         }
 
         const set = (val) => {
-            if (handleInputEvent && val instanceof InputEvent) {
-                val = val.target.value;
-            }
-            hookNode.value = typeof val == "function" ? val(hookNode?.value) : val;
+          if (handleInputEvent && (val instanceof InputEvent || val instanceof Event)) {
+            val = val?.target?.value || null;
+          }
+          hookNode.value = typeof val == "function" ? val(hookNode?.value) : val;
 
             if (!this.disableRerender) {
                 root.rerender();

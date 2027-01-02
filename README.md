@@ -124,11 +124,11 @@ const [value, setValue] = useState(0);
 setValue(prev => prev + 1);
 ```
 
-Set `handleInputEvent = true` to auto-unwrap `InputEvent`:
+Set `handleInputEvent = true` to auto-unwrap `InputEvent` into `event.target.value` (an empty value becomes `null`):
 
 ```js
 const [text, setText] = useState("", true);
-html.input({ value: text, onInput: setText }) // setText receives the event directly
+html.input({ value: text ?? "", onInput: setText }) // setText receives the event directly
 ```
 
 ### `useEffect(effect, deps?)`
@@ -192,7 +192,7 @@ const Counter = ({ start }) => {
 // Usage inside another component's render:
 comp(Counter, { start: 10 }, {
   name: "myCounter",     // unique identity string (always set this)
-  hook: 1,               // optional explicit hook count (auto-detected from source otherwise)
+  uses: [],              // custom hooks called directly by Counter
   remember: true,        // persist hook state across unmount/remount via Memory
   recompute: false,      // re-run effects when remounted with remembered state
   invalidAfter: 60000,   // ms before remembered state expires (0 = never)
@@ -202,7 +202,43 @@ comp(Counter, { start: 10 }, {
 **Notes:**
 
 - Always pass a unique `name`. Without options, state updates don't show; without a name, components share one identity.
-- Hook count is auto-detected by scanning the function source for `useState(`, `useEffect(`, `useRef(`, `useMemo(` calls — if you call hooks conditionally or in a loop (which you shouldn't), set `hook` explicitly.
+- Don't call hooks conditionally or in loops.
+
+### Hook counting and custom hooks
+
+`comp()` reserves one slot per `useState(`, `useEffect(`, `useRef(` and `useMemo(` found in the function's source. Custom hooks must be declared so their slots are counted:
+
+```js
+const useToggle = () => {
+  const [on, setOn] = useState(false);
+  return [on, () => setOn(v => !v)];
+};
+
+const usePanel = () => {
+  const ref = useRef(null);
+  const [open, toggle] = useToggle();
+  return { ref, open, toggle };
+};
+usePanel.uses = [useToggle]; // nested hooks
+
+const Panel = () => {
+  const { ref, open, toggle } = usePanel();
+  return html.div({ ref }, html.button({ onClick: toggle }, open ? "Close" : "Open"));
+};
+
+comp(Panel, {}, { name: "panel", uses: [usePanel] });
+```
+
+| Setting | Effect |
+| --- | --- |
+| `uses: [hookA, hookB]` | Custom hooks called directly by the component, listed once per call |
+| `hook.uses = [...]` | Custom hooks called directly by a custom hook |
+| `hook.slots = n` | Overrides the counted total for a function |
+| `hook: 3` (number) | Total slots for the component; `uses` is ignored |
+| `hook: "2"` (numeric string) | Extra slots added to the automatic count |
+
+- Counting is static: names inside strings are counted too, while renamed or minified hook imports are missed. Set `slots` or `hook` in those cases.
+- Counts are cached per function, so set `uses` and `slots` before the first render.
 - `remember: true` stores hook state in the global `Memory` instance keyed by the component's `stringified` identity, so swapping a component out and back in (e.g. via conditional rendering or routing) can restore its previous state.
 
 ---
