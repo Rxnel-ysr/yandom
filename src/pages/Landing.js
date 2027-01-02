@@ -1,8 +1,7 @@
 import { html } from "yandom";
 import { useState } from "yandom/hook";
 import { Code } from "../components/code.js";
-
-const BASE = location.hostname.endsWith("github.io") ? "/yandom" : "";
+import { BASE } from "../../router/index.js";
 
 const snippet = `const App = () => {
   const [count, setCount] = useState(0);
@@ -20,7 +19,6 @@ const features = [
 
 export default function Landing() {
   const [count, setCount] = useState(0);
-  document.title = "yandom";
 
   return html.div({ class: "home" },
     html.div({ class: "hero" },

@@ -6,10 +6,11 @@ const BASE = location.hostname.endsWith("github.io") ? "/yandom" : "";
 
 const r = createRouter({
   prefix: BASE,
+  titleId: "title",
   routes: [
+    { uri: "/", component: Landing, title: "yandom", cache: { name: "landing" } },
     { uri: "/docs", component: Docs, cache: { name: "docs" } },
-    { uri: "/", component: Landing, cache: { name: "landing" } },
   ],
 });
 
-export { r};
+export { r, BASE };

@@ -240,6 +240,10 @@ class Router {
             this.placeholder = option.placeholder;
         }
 
+        if (option?.defaultRoute) {
+            this.fallback(option.defaultRoute);
+        }
+
         this.vdom.registerVdom("routerLink", (props = {}, ...children) => {
             let destination = props?.to || "";
             let scroll = props?.scrollTo || "";

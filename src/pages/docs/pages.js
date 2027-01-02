@@ -1,5 +1,6 @@
 import { html } from "yandom";
 import { Code } from "../../components/code.js";
+import { BASE } from "../../../router/index.js";
 
 export const pages = [
   {
@@ -190,7 +191,7 @@ export const pages = [
         ),
         html.h3("useState(initial, handleInputEvent = false)"),
         Code(
-          "const [n, setN] = useState(0);\nsetN(5);\nsetN(prev => prev + 1);\n\nconst [name, setName] = useState('', true); // reads event.target.value\nhtml.input({ value: name, onInput: setName });",
+          "const [n, setN] = useState(0);\nsetN(5);\nsetN(prev => prev + 1);\n\nconst [name, setName] = useState('', true); // reads event.target.value, '' becomes null\nhtml.input({ value: name ?? '', onInput: setName });",
         ),
         html.p(
           "Replace objects and arrays instead of mutating them. A function passed to the setter is treated as an updater.",
@@ -260,7 +261,17 @@ export const pages = [
               html.tr(
                 html.td(html.code("hook")),
                 html.td(
-                  "Number of hook calls. Counted from the source by default; set it if you use custom hooks.",
+                  "Slot count. A number sets the total and ignores ",
+                  html.code("uses"),
+                  "; a numeric string such as ",
+                  html.code("'2'"),
+                  " adds to the automatic count. Omit to count automatically.",
+                ),
+              ),
+              html.tr(
+                html.td(html.code("uses")),
+                html.td(
+                  "Custom hooks the component calls directly, listed once per call.",
                 ),
               ),
               html.tr(
@@ -280,17 +291,47 @@ export const pages = [
             ),
           ),
         ),
+        html.h3("Hook counting"),
+        html.p(
+          html.code("comp()"),
+          " reserves slots by reading the source for ",
+          html.code("useState("),
+          ", ",
+          html.code("useRef("),
+          ", ",
+          html.code("useMemo("),
+          " and ",
+          html.code("useEffect("),
+          ". A hook in a loop counts once, and renamed imports (including minified ones) are not counted. A custom hook lists its own nested hooks in ",
+          html.code("fn.uses"),
+          ", or sets its total with ",
+          html.code("fn.slots"),
+          ". Counts are cached, so set these before the first render.",
+        ),
+        Code(`const useToggle = () => {
+  const [on, setOn] = useState(false);
+  return [on, () => setOn(v => !v)];
+};
+
+const usePanel = () => {
+  const ref = useRef(null);
+  const [open, toggle] = useToggle();
+  return { ref, open, toggle };
+};
+usePanel.uses = [useToggle];
+
+comp(Panel, {}, { name: 'panel', uses: [usePanel] });`),
       ),
   },
   {
     id: "router",
     title: "Router",
     text: "router\nimport { html, createroot } from 'yandom';\nimport { createrouter, lazyload } from 'yandom/router';\n\nconst router = createrouter({\n  routes: [\n    { uri: '/', component: home, title: 'home', static: true },\n    { uri: '/users/:id', component: user, cache: { name: 'user' } },\n    { uri: '/docs', component: lazyload(() => import('./docs.js')),\n      cache: { name: 'docs' } },\n  ],\n  defaultroute: () => html.h1('404'),\n  placeholder: () => html.p('loading…'),\n  titleid: 'page-title',\n});\n\ncreateroot('#app').use(router)\n  .render(() => html.div(router.routerview()));\nkeep routerview() inside an element. a lazy module must default-export the component. your server should return index.html for every route.\nroute fields\nuripath; :id marks a parameter, passed to the component.\ncomponentfunction or lazyload(...).\ncachecomp() options. give dynamic routes a unique name.\nstaticcalls the component once per path and reuses the output. no hooks allowed inside.\ncacheexplifetime in ms of the cached route (ignored for static).\nchildrenone level of nested routes, prefixed with the parent path.\nrouter options also include prefix, element (link tag, default a), cacheexp and cleanupinterval.\nnavigation\nhtml.routerlink({ to: '/users/5', scrollto: '#bio', block: 'start' }, 'profile')\nrouter.go('/users/5');\nrouter.getparams().id;\nrouter.scrolltohash('#bio');\n\nrouter.beforeeach((to, from, next) => {\n  if (to === '/admin' && !isadmin) return next('/');\n  next();            // next(false) cancels\n});\nback and forward work once the router is attached with .use(router), but they skip beforeeach.\n\n",
-    view: () =>
+    view: ({ link }) =>
       html.section(
         html.h2({ id: "router" }, "Router"),
         Code(
-          "import { html, createRoot } from 'yandom';\nimport { createRouter, lazyLoad } from 'yandom/router';\n\nconst router = createRouter({\n  routes: [\n    { uri: '/', component: Home, title: 'Home', static: true },\n    { uri: '/users/:id', component: User, cache: { name: 'user' } },\n    { uri: '/docs', component: lazyLoad(() => import('./Docs.js')),\n      cache: { name: 'docs' } },\n  ],\n  defaultRoute: () => html.h1('404'),\n  placeholder: () => html.p('Loading…'),\n  titleId: 'page-title',\n});\n\ncreateRoot('#app').use(router)\n  .render(() => html.div(router.routerView()));",
+          "import { html, createRoot } from 'yandom';\nimport { createRouter, lazyLoad } from 'yandom/router';\n\nconst router = createRouter({\n  routes: [\n    { uri: '/', component: Home, title: 'Home', static: true },\n    { uri: '/users/:id', component: User, cache: { name: 'user' } },\n    { uri: '/setting', component: Setting, cache: { name: 'setting', uses: [customHook] } },\n    { uri: '/docs', component: lazyLoad(() => import('./Docs.js')),\n      cache: { name: 'docs' } },\n  ],\n  defaultRoute: () => html.h1('404'),\n  placeholder: () => html.p('Loading…'),\n  titleId: 'page-title',\n});\n\ncreateRoot('#app').use(router)\n  .render(() => html.div(router.routerView()));",
         ),
         html.p(
           "Keep ",
@@ -322,7 +363,8 @@ export const pages = [
                   html.code("comp()"),
                   " options. Give dynamic routes a unique ",
                   html.code("name"),
-                  ".",
+                  " or other option. ",
+                  link(`#components`, "Refer to Components section."),
                 ),
               ),
               html.tr(
@@ -486,9 +528,17 @@ setDraft(undefined); // 'hello' again`),
   return [value, setValue];
 };`),
         html.p(
-          "comp() only counts built-in hooks in the source, so tell it how many your custom hook uses:",
+          "List it in ",
+          html.code("uses"),
+          " so ",
+          html.code("comp()"),
+          " reserves its slots:",
         ),
-        Code(`comp(Settings, {}, { name: 'settings', hook: 2 })`),
+        Code(`comp(Settings, {}, { name: 'settings', uses: [useStored] })`),
+        html.p("In route definition : "),
+        Code(
+          `{ uri: "/setting", component: Setting, cache: { name: "setting", uses: [useStore] } }`,
+        ),
         html.h3("Keep state after unmount"),
         html.p(
           "A remembered component gets its state back when it returns, such as a half-filled form in a closed tab.",
@@ -571,7 +621,9 @@ setEditing(true);`),
         ),
         html.h3("State appears in the wrong place"),
         html.p(
-          "Check for duplicate names, hooks inside conditions, hooks in static routes, or uncounted custom hooks.",
+          "Check for duplicate names, hooks inside conditions or loops, hooks in static routes, or custom hooks missing from ",
+          html.code("uses"),
+          ".",
         ),
         html.h3("RootError: called without an active root"),
         html.p(
